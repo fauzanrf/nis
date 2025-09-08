@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Management System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.3.4/vue.global.prod.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.4.0/axios.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .app-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navigation */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #4f46e5;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .nav-item {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: #4f46e5;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        /* Login Form */
+        .login-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 3rem;
+            border-radius: 1rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+            transform: translateY(-20px);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-subtitle {
+            color: #6b7280;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .btn {
+            padding: 0.875rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .dashboard-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: between;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-left: auto;
+        }
+
+        .icon-blue {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+        }
+
+        .icon-green {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .icon-yellow {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+        }
+
+        .icon-purple {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        /* Attendance Section */
+        .attendance-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .attendance-status {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .status-present {
+            background: #10b981;
+        }
+
+        .status-absent {
+            background: #ef4444;
+        }
+
+        .time-display {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #1f2937;
+            text-align: center;
+            margin: 2rem 0;
+        }
+
+        .attendance-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        /* Tables */
+        .data-table {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .table-header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table th,
+        .table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .table th {
+            background: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .table td {
+            color: #6b7280;
+        }
+
+        .table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        /* Status badges */
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            text-transform: capitalize;
+        }
+
+        .status-present {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-late {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-absent {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-approved {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .close-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #f3f4f6;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            background: #e5e7eb;
+        }
+
+        /* Loading */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #4f46e5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 1rem;
+            }
+
+            .nav-menu {
+                gap: 0.5rem;
+            }
+
+            .main-content {
+                padding: 1rem;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .attendance-buttons {
+                grid-template-columns: 1fr;
+            }
+
+            .time-display {
+                font-size: 2rem;
+            }
+        }
+
+        /* Animations */
+        .fade-enter-active,
+        .fade-leave-active {
+            transition: opacity 0.3s ease;
+        }
+
+        .fade-enter-from,
+        .fade-leave-to {
+            opacity: 0;
+        }
+
+        .slide-up-enter-active,
+        .slide-up-leave-active {
+            transition: all 0.3s ease;
+        }
+
+        .slide-up-enter-from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .slide-up-leave-to {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="app-container">
+            <!-- Navigation -->
+            <nav class="navbar" v-if="user">
+                <div class="logo">
+                    <i class="fas fa-user-clock"></i>
+                    AttendanceApp
+                </div>
+                
+                <div class="nav-menu" v-if="user.role === 'admin'">
+                    <div class="nav-item" :class="{ active: currentView === 'dashboard' }" @click="currentView = 'dashboard'">
+                        <i class="fas fa-chart-pie"></i> Dashboard
+                    </div>
+                    <div class="nav-item" :class="{ active: currentView === 'employees' }" @click="currentView = 'employees'">
+                        <i class="fas fa-users"></i> Employees
+                    </div>
+                    <div class="nav-item" :class="{ active: currentView === 'attendance' }" @click="currentView = 'attendance'">
+                        <i class="fas fa-calendar-check"></i> Attendance
+                    </div>
+                    <div class="nav-item" :class="{ active: currentView === 'leaves' }" @click="currentView = 'leaves'">
+                        <i class="fas fa-calendar-times"></i> Leaves
+                    </div>
+                    <div class="nav-item" :class="{ active: currentView === 'payroll' }" @click="currentView = 'payroll'">
+                        <i class="fas fa-money-bill-wave"></i> Payroll
+                    </div>
+                </div>
+
+                <div class="nav-menu" v-else>
+                    <div class="nav-item" :class="{ active: currentView === 'dashboard' }" @click="currentView = 'dashboard'">
+                        <i class="fas fa-home"></i> Home
+                    </div>
+                    <div class="nav-item" :class="{ active: currentView === 'attendance' }" @click="currentView = 'attendance'">
+                        <i class="fas fa-clock"></i> My Attendance
+                    </div>
+                    <div class="nav-item" :class="{ active: currentView === 'leaves' }" @click="currentView = 'leaves'">
+                        <i class="fas fa-calendar-alt"></i> My Leaves
+                    </div>
+                    <div class="nav-item" :class="{ active: currentView === 'earnings' }" @click="currentView = 'earnings'">
+                        <i class="fas fa-wallet"></i> Earnings
+                    </div>
+                </div>
+
+                <div class="user-menu">
+                    <span>{{ user.name }}</span>
+                    <div class="user-avatar">
+                        {{ user.name.charAt(0).toUpperCase() }}
+                    </div>
+                    <button class="btn btn-secondary" @click="logout">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Login Page -->
+            <div class="login-container" v-if="!user">
+                <div class="login-card">
+                    <div class="login-header">
+                        <h1 class="login-title">
+                            <i class="fas fa-user-clock"></i>
+                        </h1>
+                        <h2 class="login-title">Welcome Back</h2>
+                        <p class="login-subtitle">Sign in to your attendance account</p>
+                    </div>
+
+                    <form @submit.prevent="login">
+                        <div class="form-group">
+                            <label class="form-label">Email Address</label>
+                            <input type="email" class="form-input" v-model="loginForm.email" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Password</label>
+                            <input type="password" class="form-input" v-model="loginForm.password" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" :disabled="loading">
+                            <i class="fas fa-spinner fa-spin" v-if="loading"></i>
+                            <i class="fas fa-sign-in-alt" v-else></i>
+                            {{ loading ? 'Signing in...' : 'Sign In' }}
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <main class="main-content" v-if="user">
+                <!-- Employee Dashboard -->
+                <div v-if="user.role === 'employee' && currentView === 'dashboard'">
+                    <!-- Quick Stats -->
+                    <div class="dashboard-grid">
+                        <div class="dashboard-card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 class="card-title">Today's Status</h3>
+                                    <div class="attendance-status">
+                                        <div class="status-indicator" :class="todayAttendance ? 'status-present' : 'status-absent'"></div>
+                                        <span>{{ todayAttendance ? 'Present' : 'Not Checked In' }}</span>
+                                    </div>
+                                </div>
+                                <div class="card-icon icon-blue">
+                                    <i class="fas fa-user-check"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="stat-value">{{ monthlyStats.presentDays || 0 }}</div>
+                                    <div class="stat-label">Days This Month</div>
+                                </div>
+                                <div class="card-icon icon-green">
+                                    <i class="fas fa-calendar-check"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Section -->
+                    <div class="attendance-section">
+                        <h2 class="card-title">
+                            <i class="fas fa-clock"></i>
+                            Attendance
+                        </h2>
+                        
+                        <div class="time-display" id="current-time">{{ currentTime }}</div>
+
+                        <div class="attendance-buttons" v-if="!user.employee?.is_on_break">
+                            <button class="btn btn-success" @click="checkIn" :disabled="loading || todayAttendance?.check_in">
+                                <i class="fas fa-sign-in-alt"></i>
+                                {{ todayAttendance?.check_in ? 'Checked In' : 'Check In' }}
+                            </button>
+                            
+                            <button class="btn btn-danger" @click="checkOut" :disabled="loading || !todayAttendance?.check_in || todayAttendance?.check_out">
+                                <i class="fas fa-sign-out-alt"></i>
+                                {{ todayAttendance?.check_out ? 'Checked Out' : 'Check Out' }}
+                            </button>
+                        </div>
+
+                        <div v-if="user.employee?.is_on_break" class="text-center">
+                            <p class="text-yellow-600">You are currently on break period</p>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="dashboard-grid">
+                        <div class="dashboard-card">
+                            <h3 class="card-title">Request Leave</h3>
+                            <p class="text-gray-600 mb-4">Apply for leave days</p>
+                            <button class="btn btn-primary" @click="showLeaveModal = true">
+                                <i class="fas fa-plus"></i>
+                                New Leave Request
+                            </button>
+                        </div>
+
+                        <div class="dashboard-card">
+                            <h3 class="card-title">Submit Overtime</h3>
+                            <p class="text-gray-600 mb-4">Log your overtime hours</p>
+                            <button class="btn btn-primary" @click="showOvertimeModal = true">
+                                <i class="fas fa-plus"></i>
+                                Log Overtime
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Dashboard -->
+                <div v-if="user.role === 'admin' && currentView === 'dashboard'">
+                    <div class="dashboard-grid">
+                        <div class="dashboard-card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="stat-value">{{ adminStats.total_employees || 0 }}</div>
+                                    <div class="stat-label">Total Employees</div>
+                                </div>
+                                <div class="card-icon icon-blue">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="stat-value">{{ adminStats.today_attendance?.present || 0 }}</div>
+                                    <div class="stat-label">Present Today</div>
+                                </div>
+                                <div class="card-icon icon-green">
+                                    <i class="fas fa-user-check"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="stat-value">{{ adminStats.pending_approvals?.leaves || 0 }}</div>
+                                    <div class="stat-label">Pending Leaves</div>
+                                </div>
+                                <div class="card-icon icon-yellow">
+                                    <i class="fas fa-calendar-times"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="stat-value">{{ adminStats.pending_approvals?.overtimes || 0 }}</div>
+                                    <div class="stat-label">Pending Overtime</div>
+                                </div>
+                                <div class="card-icon icon-purple">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity Table -->
+                    <div class="data-table">
+                        <div class="table-header">
+                            <h3 class="card-title">Recent Attendance</h3>
+                        </div>
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Date</th>
+                                    <th>Check In</th>
+                                    <th>Check Out</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="attendance in recentAttendances" :key="attendance.id">
+                                    <td>{{ attendance.employee?.user?.name }}</td>
+                                    <td>{{ formatDate(attendance.date) }}</td>
+                                    <td>{{ attendance.check_in }}</td>
+                                    <td>{{ attendance.check_out || '-' }}</td>
+                                    <td>
+                                        <span class="status-badge" :class="'status-' + attendance.status">
+                                            {{ attendance.status }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Leave Modal -->
+                <div class="modal-overlay" v-if="showLeaveModal" @click="showLeaveModal = false">
+                    <div class="modal" @click.stop>
+                        <div class="modal-header">
+                            <h3 class="modal-title">Request Leave</h3>
+                            <button class="close-btn" @click="showLeaveModal = false">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+
+                        <form @submit.prevent="submitLeave">
+                            <div class="form-group">
+                                <label class="form-label">Leave Type</label>
+                                <select class="form-input" v-model="leaveForm.type" required>
+                                    <option value="">Select Type</option>
+                                    <option value="sick">Sick Leave</option>
+                                    <option value="annual">Annual Leave</option>
+                                    <option value="personal">Personal Leave</option>
+                                    <option value="weekly_off">Weekly Off</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Start Date</label>
+                                <input type="date" class="form-input" v-model="leaveForm.start_date" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">End Date</label>
+                                <input type="date" class="form-input" v-model="leaveForm.end_date" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Reason</label>
+                                <textarea class="form-input" rows="3" v-model="leaveForm.reason" required></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" :disabled="loading">
+                                <i class="fas fa-paper-plane"></i>
+                                Submit Request
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Overtime Modal -->
+                <div class="modal-overlay" v-if="showOvertimeModal" @click="showOvertimeModal = false">
+                    <div class="modal" @click.stop>
+                        <div class="modal-header">
+                            <h3 class="modal-title">Log Overtime</h3>
+                            <button class="close-btn" @click="showOvertimeModal = false">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+
+                        <form @submit.prevent="submitOvertime">
+                            <div class="form-group">
+                                <label class="form-label">Date</label>
+                                <input type="date" class="form-input" v-model="overtimeForm.date" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Start Time</label>
+                                <input type="time" class="form-input" v-model="overtimeForm.start_time" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">End Time</label>
+                                <input type="time" class="form-input" v-model="overtimeForm.end_time" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Description</label>
+                                <textarea class="form-input" rows="3" v-model="overtimeForm.description" placeholder="Describe the work done..."></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" :disabled="loading">
+                                <i class="fas fa-clock"></i>
+                                Log Overtime
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onMounted, computed } = Vue;
+
+        createApp({
+            setup() {
+                // Reactive state
+                const user = ref(null);
+                const loading = ref(false);
+                const currentView = ref('dashboard');
+                const currentTime = ref('');
+                
+                // Forms
+                const loginForm = reactive({
+                    email: '',
+                    password: ''
+                });
+
+                const leaveForm = reactive({
+                    type: '',
+                    start_date: '',
+                    end_date: '',
+                    reason: ''
+                });
+
+                const overtimeForm = reactive({
+                    date: '',
+                    start_time: '',
+                    end_time: '',
+                    description: ''
+                });
+
+                // Data
+                const todayAttendance = ref(null);
+                const monthlyStats = ref({});
+                const adminStats = ref({});
+                const recentAttendances = ref([]);
+                
+                // Modals
+                const showLeaveModal = ref(false);
+                const showOvertimeModal = ref(false);
+
+                // API Configuration
+                const API_BASE_URL = 'http://localhost:8000/api';
+                
+                // Configure axios
+                axios.defaults.baseURL = API_BASE_URL;
+                axios.interceptors.request.use(config => {
+                    const token = localStorage.getItem('auth_token');
+                    if (token) {
+                        config.headers.Authorization = `Bearer ${token}`;
+                    }
+                    return config;
+                });
+
+                // Methods
+                const login = async () => {
+                    loading.value = true;
+                    try {
+                        const response = await axios.post('/login', loginForm);
+                        const { user: userData, token } = response.data;
+                        
+                        user.value = userData;
+                        localStorage.setItem('auth_token', token);
+                        localStorage.setItem('user_data', JSON.stringify(userData));
+                        
+                        // Load initial data
+                        await loadDashboardData();
+                        
+                        // Reset form
+                        loginForm.email = '';
+                        loginForm.password = '';
+                    } catch (error) {
+                        alert('Login failed: ' + (error.response?.data?.message || 'Invalid credentials'));
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                const logout = async () => {
+                    try {
+                        await axios.post('/logout');
+                    } catch (error) {
+                        console.error('Logout error:', error);
+                    } finally {
+                        user.value = null;
+                        localStorage.removeItem('auth_token');
+                        localStorage.removeItem('user_data');
+                    }
+                };
+
+                const checkIn = async () => {
+                    if (!navigator.geolocation) {
+                        alert('Geolocation is not supported by this browser');
+                        return;
+                    }
+
+                    loading.value = true;
+                    
+                    navigator.geolocation.getCurrentPosition(async (position) => {
+                        try {
+                            const { latitude, longitude } = position.coords;
+                            
+                            const response = await axios.post('/attendance/check-in', {
+                                latitude,
+                                longitude,
+                                location_address: `${latitude}, ${longitude}`
+                            });
+
+                            alert('Check-in successful!');
+                            await loadTodayAttendance();
+                        } catch (error) {
+                            alert('Check-in failed: ' + (error.response?.data?.message || 'Unknown error'));
+                        } finally {
+                            loading.value = false;
+                        }
+                    }, (error) => {
+                        loading.value = false;
+                        alert('Unable to get location: ' + error.message);
+                    });
+                };
+
+                const checkOut = async () => {
+                    loading.value = true;
+                    try {
+                        await axios.post('/attendance/check-out');
+                        alert('Check-out successful!');
+                        await loadTodayAttendance();
+                    } catch (error) {
+                        alert('Check-out failed: ' + (error.response?.data?.message || 'Unknown error'));
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                const submitLeave = async () => {
+                    loading.value = true;
+                    try {
+                        await axios.post('/leave', leaveForm);
+                        alert('Leave request submitted successfully!');
+                        showLeaveModal.value = false;
+                        
+                        // Reset form
+                        Object.assign(leaveForm, {
+                            type: '',
+                            start_date: '',
+                            end_date: '',
+                            reason: ''
+                        });
+                    } catch (error) {
+                        alert('Failed to submit leave request: ' + (error.response?.data?.message || 'Unknown error'));
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                const submitOvertime = async () => {
+                    loading.value = true;
+                    try {
+                        await axios.post('/overtime', overtimeForm);
+                        alert('Overtime logged successfully!');
+                        showOvertimeModal.value = false;
+                        
+                        // Reset form
+                        Object.assign(overtimeForm, {
+                            date: '',
+                            start_time: '',
+                            end_time: '',
+                            description: ''
+                        });
+                    } catch (error) {
+                        alert('Failed to log overtime: ' + (error.response?.data?.message || 'Unknown error'));
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                const loadTodayAttendance = async () => {
+                    try {
+                        const response = await axios.get('/attendance/today');
+                        todayAttendance.value = response.data.attendance;
+                    } catch (error) {
+                        console.error('Failed to load today attendance:', error);
+                    }
+                };
+
+                const loadMonthlyStats = async () => {
+                    try {
+                        const response = await axios.get('/attendance');
+                        const attendances = response.data.data || [];
+                        const now = new Date();
+                        const currentMonth = now.getMonth();
+                        const currentYear = now.getFullYear();
+                        
+                        const monthlyAttendances = attendances.filter(att => {
+                            const attDate = new Date(att.date);
+                            return attDate.getMonth() === currentMonth && attDate.getFullYear() === currentYear;
+                        });
+                        
+                        monthlyStats.value = {
+                            presentDays: monthlyAttendances.length
+                        };
+                    } catch (error) {
+                        console.error('Failed to load monthly stats:', error);
+                    }
+                };
+
+                const loadAdminStats = async () => {
+                    try {
+                        const response = await axios.get('/admin/dashboard');
+                        adminStats.value = response.data;
+                    } catch (error) {
+                        console.error('Failed to load admin stats:', error);
+                    }
+                };
+
+                const loadRecentAttendances = async () => {
+                    try {
+                        const response = await axios.get('/admin/attendances?per_page=10');
+                        recentAttendances.value = response.data.data || [];
+                    } catch (error) {
+                        console.error('Failed to load recent attendances:', error);
+                    }
+                };
+
+                const loadDashboardData = async () => {
+                    if (user.value?.role === 'employee') {
+                        await Promise.all([
+                            loadTodayAttendance(),
+                            loadMonthlyStats()
+                        ]);
+                    } else if (user.value?.role === 'admin') {
+                        await Promise.all([
+                            loadAdminStats(),
+                            loadRecentAttendances()
+                        ]);
+                    }
+                };
+
+                const updateCurrentTime = () => {
+                    const now = new Date();
+                    currentTime.value = now.toLocaleTimeString('en-US', {
+                        hour12: false,
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                    });
+                };
+
+                const formatDate = (dateStr) => {
+                    return new Date(dateStr).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
+                    });
+                };
+
+                // Initialize app
+                onMounted(() => {
+                    // Check for saved user session
+                    const savedToken = localStorage.getItem('auth_token');
+                    const savedUser = localStorage.getItem('user_data');
+                    
+                    if (savedToken && savedUser) {
+                        user.value = JSON.parse(savedUser);
+                        loadDashboardData();
+                    }
+
+                    // Update time every second
+                    updateCurrentTime();
+                    setInterval(updateCurrentTime, 1000);
+                });
+
+                return {
+                    // State
+                    user,
+                    loading,
+                    currentView,
+                    currentTime,
+                    
+                    // Forms
+                    loginForm,
+                    leaveForm,
+                    overtimeForm,
+                    
+                    // Data
+                    todayAttendance,
+                    monthlyStats,
+                    adminStats,
+                    recentAttendances,
+                    
+                    // Modals
+                    showLeaveModal,
+                    showOvertimeModal,
+                    
+                    // Methods
+                    login,
+                    logout,
+                    checkIn,
+                    checkOut,
+                    submitLeave,
+                    submitOvertime,
+                    formatDate
+                };
+            }
+        }).mount('#app');
